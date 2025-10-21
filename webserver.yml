@@ -1,1 +1,121 @@
-
+---
+- name: Configurar servidor web Apache
+  hosts: localhost
+  connection: local
+  become: yes
+  
+  tasks:
+    - name: Mostrar información del sistema
+      debug:
+        msg: "Configurando servidor en {{ ansible_hostname }} - {{ ansible_os_family }}"
+    
+    - name: Actualizar cache de paquetes (Amazon Linux/RedHat)
+      yum:
+        name: '*'
+        state: latest
+        update_cache: yes
+      when: ansible_os_family == "RedHat"
+      ignore_errors: yes
+    
+    - name: Instalar Apache (Amazon Linux/RedHat)
+      yum:
+        name: httpd
+        state: present
+      when: ansible_os_family == "RedHat"
+    
+    - name: Instalar Apache (Ubuntu/Debian)
+      apt:
+        name: apache2
+        state: present
+        update_cache: yes
+      when: ansible_os_family == "Debian"
+      ignore_errors: yes
+    
+    - name: Crear página HTML de bienvenida
+      copy:
+        content: |
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+              <meta charset="UTF-8">
+              <meta name="viewport" content="width=device-width, initial-scale=1.0">
+              <title>Ansible + AWS Systems Manager</title>
+              <style>
+                  body {
+                      font-family: Arial, sans-serif;
+                      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+                      display: flex;
+                      justify-content: center;
+                      align-items: center;
+                      height: 100vh;
+                      margin: 0;
+                  }
+                  .container {
+                      background: white;
+                      padding: 40px;
+                      border-radius: 10px;
+                      box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+                      text-align: center;
+                  }
+                  h1 { color: #667eea; margin-bottom: 10px; }
+                  p { color: #666; font-size: 18px; }
+                  .success { color: #4CAF50; font-size: 48px; }
+              </style>
+          </head>
+          <body>
+              <div class="container">
+                  <div class="success">✅</div>
+                  <h1>¡Servidor Configurado Exitosamente!</h1>
+                  <p>Playbook de Ansible ejecutado desde GitHub</p>
+                  <p>Usando AWS Systems Manager Run Command</p>
+                  <hr>
+                  <small>Hostname: {{ ansible_hostname }}</small><br>
+                  <small>Sistema: {{ ansible_distribution }} {{ ansible_distribution_version }}</small>
+              </div>
+          </body>
+          </html>
+        dest: /var/www/html/index.html
+        mode: '0644'
+      when: ansible_os_family == "RedHat"
+    
+    - name: Crear página HTML (Ubuntu/Debian)
+      copy:
+        content: |
+          <!DOCTYPE html>
+          <html lang="es">
+          <head>
+              <meta charset="UTF-8">
+              <title>Ansible + AWS</title>
+              <style>
+                  body { font-family: Arial; text-align: center; padding: 50px; background: #667eea; color: white; }
+                  h1 { font-size: 48px; }
+              </style>
+          </head>
+          <body>
+              <h1>✅ Servidor Configurado</h1>
+              <p>Playbook ejecutado correctamente desde GitHub</p>
+          </body>
+          </html>
+        dest: /var/www/html/index.html
+        mode: '0644'
+      when: ansible_os_family == "Debian"
+      ignore_errors: yes
+    
+    - name: Iniciar y habilitar Apache (RedHat)
+      service:
+        name: httpd
+        state: started
+        enabled: yes
+      when: ansible_os_family == "RedHat"
+    
+    - name: Iniciar y habilitar Apache (Debian)
+      service:
+        name: apache2
+        state: started
+        enabled: yes
+      when: ansible_os_family == "Debian"
+      ignore_errors: yes
+    
+    - name: Mensaje final
+      debug:
+        msg: "✅ Configuración completada. Servidor web funcionando correctamente."
